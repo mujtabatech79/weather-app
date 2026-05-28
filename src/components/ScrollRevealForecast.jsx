@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { formatTemp, formatDate } from '../utils/formatters';
 import { getWeatherInfo } from '../utils/openMeteoApi';
 
@@ -7,13 +7,6 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
   const [visibleDays, setVisibleDays] = useState(7);
   const [selectedDay, setSelectedDay] = useState(null);
   const containerRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
-  });
-  
-  const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [0, 1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.8, 1, 0.8]);
 
   if (!forecast || !forecast.daily || forecast.daily.length === 0) return null;
 
@@ -28,33 +21,32 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
   return (
     <motion.div 
       ref={containerRef}
-      style={{ opacity, scale }}
-      className="weather-card mt-6"
-      initial={{ opacity: 0, y: 100 }}
+      initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.6 }}
+      transition={{ duration: 0.5 }}
+      className="weather-card mt-6"
     >
-      <div className="flex justify-between items-center mb-6 flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <motion.h3 
-          className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"
-          initial={{ x: -50, opacity: 0 }}
+          className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent"
+          initial={{ x: -20, opacity: 0 }}
           whileInView={{ x: 0, opacity: 1 }}
-          transition={{ delay: 0.2 }}
+          transition={{ delay: 0.1 }}
         >
-          📅 {forecast.daily.length}-Day Forecast
+          📅 {forecast.daily.length}-Day Extended Forecast
         </motion.h3>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto">
           <AnimatePresence>
             {visibleDays > 5 && (
               <motion.button
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={showLessDays}
-                className="px-4 py-2 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-lg transition-all text-sm font-semibold shadow-lg"
+                className="flex-grow sm:flex-grow-0 px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl transition-all text-xs font-bold shadow-sm"
               >
                 Show Less
               </motion.button>
@@ -62,10 +54,10 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
           </AnimatePresence>
           {visibleDays < forecast.daily.length && (
             <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               onClick={showMoreDays}
-              className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg transition-all text-sm font-semibold shadow-lg"
+              className="flex-grow sm:flex-grow-0 px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white rounded-xl transition-all text-xs font-bold shadow-sm"
             >
               Show More
             </motion.button>
@@ -73,7 +65,7 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {forecast.daily.slice(0, visibleDays).map((day, index) => {
           const weatherInfo = getWeatherInfo(day.weather_code, true);
           const isSelected = selectedDay === index;
@@ -81,89 +73,70 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
           return (
             <motion.div
               key={index}
-              initial={{ opacity: 0, scale: 0.8, rotateY: 90 }}
-              whileInView={{ opacity: 1, scale: 1, rotateY: 0 }}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.05, type: "spring" }}
-              whileHover={{ scale: 1.05, y: -10, rotateX: 5 }}
+              transition={{ delay: index * 0.04, type: "spring" }}
+              whileHover={{ scale: 1.03, y: -4 }}
               onClick={() => setSelectedDay(isSelected ? null : index)}
-              className={`cursor-pointer text-center p-4 rounded-xl transition-all transform-style-3d ${
+              className={`cursor-pointer text-center p-4 rounded-2xl transition-all border transform-style-3d select-none ${
                 isSelected 
-                  ? 'bg-gradient-to-br from-blue-500/30 to-purple-500/30 shadow-2xl' 
-                  : 'hover:bg-white/20 dark:hover:bg-black/20'
+                  ? 'bg-blue-500/10 dark:bg-blue-400/10 border-blue-500/50 dark:border-blue-400/40 shadow-md ring-2 ring-blue-500/20' 
+                  : 'bg-slate-100/40 dark:bg-slate-800/10 border-slate-200/60 dark:border-white/5 hover:bg-slate-200/50 dark:hover:bg-slate-800/25'
               }`}
             >
-              <motion.p 
-                className="text-sm font-bold text-gray-700 dark:text-gray-300"
-                animate={{ scale: isSelected ? 1.1 : 1 }}
-              >
-                {index === 0 ? 'Today' : formatDate(new Date(day.date).getTime() / 1000)}
-              </motion.p>
+              <p className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                {index === 0 ? '📅 Today' : formatDate(new Date(day.date).getTime() / 1000)}
+              </p>
               
-              <motion.img
-                animate={{ 
-                  rotate: [0, 360],
-                  scale: [1, 1.2, 1]
-                }}
-                transition={{ 
-                  duration: 20, 
-                  repeat: Infinity,
-                  ease: "linear"
-                }}
-                src={`https://openweathermap.org/img/wn/${weatherInfo.icon}@2x.png`}
-                alt={weatherInfo.description}
-                className="w-20 h-20 mx-auto my-2"
-              />
+              <div className="relative my-2 select-none">
+                <div className="absolute inset-0 bg-blue-500/5 blur-xl rounded-full scale-110 -z-10" />
+                <motion.img
+                  whileHover={{ rotate: [0, 8, -8, 0], scale: 1.15 }}
+                  transition={{ duration: 0.4 }}
+                  src={`https://openweathermap.org/img/wn/${weatherInfo.icon}@2x.png`}
+                  alt={weatherInfo.description}
+                  className="w-16 h-16 mx-auto drop-shadow-sm pointer-events-none"
+                />
+              </div>
               
-              <motion.p 
-                className="text-2xl font-bold text-gray-800 dark:text-white"
-                animate={{ scale: isSelected ? 1.05 : 1 }}
-              >
+              <p className="text-xl font-black text-slate-800 dark:text-white leading-tight">
                 {formatTemp(day.temp_max, unit)}
-              </motion.p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
                 ↓ {formatTemp(day.temp_min, unit)}
               </p>
               
-              <div className="flex justify-center gap-3 mt-3 text-xs">
-                <motion.span 
-                  className="flex items-center gap-1"
-                  whileHover={{ scale: 1.1 }}
-                  title="Precipitation"
-                >
+              <div className="flex justify-center gap-2 mt-3 text-[10px] text-slate-600 dark:text-slate-400 font-bold select-none border-t border-slate-200/40 dark:border-white/5 pt-2">
+                <span className="flex items-center gap-0.5" title="Precipitation">
                   💧 {day.precipitation}%
-                </motion.span>
-                <motion.span 
-                  className="flex items-center gap-1"
-                  whileHover={{ scale: 1.1 }}
-                  title="Wind"
-                >
-                  💨 {Math.round(day.wind_speed * 3.6)} km/h
-                </motion.span>
+                </span>
+                <span className="flex items-center gap-0.5" title="Wind">
+                  💨 {Math.round(day.wind_speed * 3.6)}k/h
+                </span>
               </div>
 
               <AnimatePresence>
                 {isSelected && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0, y: -20 }}
-                    animate={{ opacity: 1, height: 'auto', y: 0 }}
-                    exit={{ opacity: 0, height: 0, y: -20 }}
-                    className="mt-4 pt-3 border-t border-white/20"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="mt-3 pt-3 border-t border-slate-200/50 dark:border-white/10 text-left"
                   >
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {weatherInfo.emoji} {weatherInfo.description}
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 capitalize flex items-center gap-1.5">
+                      <span>{weatherInfo.emoji}</span> {weatherInfo.description}
                     </p>
                     {day.uv_index_max && (
-                      <motion.p 
-                        className="text-xs mt-2"
-                        animate={{ scale: [1, 1.2, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      >
-                        ☀️ UV Index: {day.uv_index_max}
-                      </motion.p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-semibold">
+                        ☀️ UV Max: {day.uv_index_max}
+                      </p>
                     )}
                     {day.sunrise && (
-                      <p className="text-xs mt-1">🌅 Sunrise: {new Date(day.sunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                        🌅 Sun: {new Date(day.sunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
                     )}
                   </motion.div>
                 )}
@@ -175,10 +148,10 @@ const ScrollRevealForecast = ({ forecast, unit }) => {
 
       {visibleDays < forecast.daily.length && (
         <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
           onClick={showMoreDays}
-          className="mt-6 w-full py-3 text-center bg-gradient-to-r from-blue-500 to-purple-500 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl"
+          className="mt-6 w-full py-3 text-center bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg text-sm select-none"
         >
           Load More Days ({forecast.daily.length - visibleDays} remaining)
         </motion.button>

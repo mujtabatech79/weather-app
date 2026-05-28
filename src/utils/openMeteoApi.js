@@ -29,19 +29,33 @@ export const geocodeCity = async (cityName) => {
 export const reverseGeocode = async (latitude, longitude) => {
   try {
     const response = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=14&addressdetails=1`,
+      {
+        headers: {
+          'Accept-Language': 'en',
+          'User-Agent': 'WeatherWise/1.0 (https://github.com/mujtabatech79/weather-app)'
+        }
+      }
     );
     const data = await response.json();
     
     if (data && data.address) {
-      const city = data.address.city || data.address.town || data.address.village || data.address.hamlet;
-      const state = data.address.state;
+      const city = data.address.city || data.address.town || data.address.village || data.address.hamlet || data.address.municipality;
+      const suburb = data.address.suburb || data.address.neighbourhood || data.address.city_district || data.address.quarter;
+      const state = data.address.state || data.address.region;
       const country = data.address.country;
       
+      let name = '';
+      if (city) {
+        name = suburb ? `${suburb}, ${city}` : city;
+      } else {
+        name = suburb || data.address.county || state || 'Your Location';
+      }
+      
       return {
-        name: city || 'Your Location',
-        admin1: state,
-        country: country
+        name: name,
+        admin1: state || '',
+        country: country || ''
       };
     }
     return { name: 'Your Location', country: '' };

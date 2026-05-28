@@ -6,6 +6,7 @@ import { useLocation } from './hooks/useLocation';
 import SearchBar from './components/SearchBar';
 import StunningWeatherCard from './components/StunningWeatherCard';
 import ScrollRevealForecast from './components/ScrollRevealForecast';
+import RainPredictionCard from './components/RainPredictionCard';
 import EnhancedBackground from './components/EnhancedBackground';
 import LoadingSpinner from './components/LoadingSpinner';
 import ErrorMessage from './components/ErrorMessage';
@@ -25,7 +26,22 @@ const AppContent = () => {
   const headerOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0]);
 
   useEffect(() => {
-    // Auto-detect location on startup
+    // Check if there is a saved default home location in localStorage
+    const saved = localStorage.getItem('homeLocation');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.latitude && parsed.longitude) {
+          getWeather(parsed.latitude, parsed.longitude, true);
+          toast.success(`🏠 Loaded Default Home: ${parsed.name}`);
+          return;
+        }
+      } catch (e) {
+        console.error("Failed to parse homeLocation:", e);
+      }
+    }
+
+    // Auto-detect location on startup if no default home is saved
     if (!weather && !loading) {
       handleUseLocation();
     }
@@ -47,16 +63,17 @@ const AppContent = () => {
 
   const handleUseLocation = async () => {
     try {
-      const { lat, lon } = await getCurrentLocation();
-      const result = await getWeather(lat, lon, true);
-      if (result) {
-        saveRecentSearch(result.name);
+      const coords = await getCurrentLocation();
+      if (coords) {
+        const { lat, lon } = coords;
+        const result = await getWeather(lat, lon, true);
+        if (result) {
+          saveRecentSearch(result.name);
+        }
       }
     } catch (err) {
-      if (permissionDenied) {
-        // Try to load default city
-        toast.error('Please enable location services or search for a city manually');
-      }
+      // Rejections are passed as user-friendly strings from useLocation
+      console.warn('Geolocation capture failed:', err);
     }
   };
 
@@ -94,28 +111,31 @@ const AppContent = () => {
       
       <div className="container mx-auto px-4 py-8 max-w-6xl relative z-10">
         <motion.div 
-          className="flex justify-between items-center mb-8"
+          className="flex flex-row justify-between items-center gap-4 mb-8 flex-wrap sm:flex-nowrap"
           style={{ y: headerY, opacity: headerOpacity }}
         >
           <motion.div
-            initial={{ x: -100, opacity: 0, rotate: -10 }}
-            animate={{ x: 0, opacity: 1, rotate: 0 }}
+            initial={{ x: -50, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
             transition={{ duration: 0.8, type: "spring", stiffness: 100 }}
+            className="flex-grow select-none"
           >
-            <h1 className="text-6xl md:text-7xl font-bold bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 bg-clip-text text-transparent drop-shadow-lg">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 dark:from-yellow-300 dark:via-amber-400 dark:to-orange-400 bg-clip-text text-transparent drop-shadow-sm dark:drop-shadow-[0_0_25px_rgba(234,179,8,0.35)] leading-none select-none">
               WeatherWise 🌤️
             </h1>
-            <p className="text-white/80 mt-2 text-lg">Your Personal Weather Companion</p>
+            <p className="text-slate-900 dark:text-white/95 mt-2.5 text-sm sm:text-base md:text-lg font-extrabold transition-colors duration-500 drop-shadow-sm select-none">
+              Your Personal Weather Companion
+            </p>
           </motion.div>
           
           <motion.button
-            initial={{ x: 100, opacity: 0, rotate: 180 }}
-            animate={{ x: 0, opacity: 1, rotate: 0 }}
-            transition={{ duration: 0.8, type: "spring" }}
-            whileHover={{ scale: 1.2, rotate: 180 }}
+            initial={{ scale: 0, rotate: 180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ duration: 0.6, type: "spring" }}
+            whileHover={{ scale: 1.1, rotate: 15 }}
             whileTap={{ scale: 0.9 }}
             onClick={toggleTheme}
-            className="p-4 rounded-full bg-white/20 dark:bg-black/30 backdrop-blur-md hover:bg-white/30 transition-all text-3xl shadow-xl"
+            className="p-3.5 sm:p-4 rounded-full bg-white/70 dark:bg-slate-900/60 backdrop-blur-md hover:bg-white dark:hover:bg-slate-900 border border-slate-300/40 dark:border-white/10 transition-all text-2xl sm:text-3xl shadow-md select-none"
           >
             {isDark ? '☀️' : '🌙'}
           </motion.button>
@@ -149,15 +169,22 @@ const AppContent = () => {
         )}
 
         {weather && !loading && (
-          <>
-            <StunningWeatherCard
-              weather={weather}
-              cityInfo={cityInfo}
-              unit={unit}
-              onUnitToggle={handleUnitToggle}
-            />
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+              <div className="lg:col-span-2">
+                <StunningWeatherCard
+                  weather={weather}
+                  cityInfo={cityInfo}
+                  unit={unit}
+                  onUnitToggle={handleUnitToggle}
+                />
+              </div>
+              <div className="lg:col-span-1">
+                <RainPredictionCard weather={weather} />
+              </div>
+            </div>
             <ScrollRevealForecast forecast={weather} unit={unit} />
-          </>
+          </div>
         )}
       </div>
     </div>
